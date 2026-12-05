@@ -7,7 +7,9 @@ namespace BenchToBanner.Physics
         /// <summary>Standing float serve: lower contact, moderate speed.</summary>
         Float,
         /// <summary>Jump serve: higher contact, much faster.</summary>
-        Jump
+        Jump,
+        /// <summary>Sky ball: an underhand serve hit low and lofted very high, so it drops almost straight down.</summary>
+        SkyBall
     }
 
     /// <summary>
@@ -35,6 +37,12 @@ namespace BenchToBanner.Physics
         /// <summary>Ball bottom must clear the net tape by at least this much (m).</summary>
         public double NetClearance = 0.15;
         public int Attempts = 150;
+        /// <summary>
+        /// If MaxApexRise is greater than zero the serve is aimed by how high it peaks above the contact point
+        /// (drawn from MinApexRise..MaxApexRise, in m) instead of by chord speed. Used by the sky ball.
+        /// </summary>
+        public double MinApexRise = 0.0;
+        public double MaxApexRise = 0.0;
 
         public static ServeRules For(ServeKind kind)
         {
@@ -46,6 +54,16 @@ namespace BenchToBanner.Physics
                 r.MaxSpeed = 28.0;
                 r.MinContactHeight = 2.9;
                 r.MaxContactHeight = 3.4;
+            }
+            else if (kind == ServeKind.SkyBall)
+            {
+                // Underhand: hit low, peaks 8-16 m above the contact point, so the launch speed is dominated by the climb.
+                r.MinSpeed = 12.0;
+                r.MaxSpeed = 24.0;
+                r.MinContactHeight = 0.8;
+                r.MaxContactHeight = 1.4;
+                r.MinApexRise = 8.0;
+                r.MaxApexRise = 16.0;
             }
             return r;
         }
@@ -89,11 +107,15 @@ namespace BenchToBanner.Physics
                 double tx = -serverSide * rng.Range(rules.MinTargetDistanceFromNet, targetXMax);
                 double tz = rng.Range(-targetZMax, targetZMax);
                 double chord = rng.Range(rules.MinSpeed * 0.7, rules.MaxSpeed);
+                bool byApex = rules.MaxApexRise > 0.0;
+                double rise = byApex ? rng.Range(rules.MinApexRise, rules.MaxApexRise) : 0.0; // drawn only for apex serves, so float/jump sequences are unchanged
 
                 Vec3d contact = new Vec3d(cx, cy, cz);
                 Vec3d target = new Vec3d(tx, cfg.Radius, tz);
 
-                LaunchSolution sol = LaunchSolver.SolveByChordSpeed(contact, target, chord, cfg);
+                LaunchSolution sol = byApex
+                    ? LaunchSolver.SolveByApexRise(contact, target, rise, cfg)
+                    : LaunchSolver.SolveByChordSpeed(contact, target, chord, cfg);
                 if (!sol.Converged) continue;
                 if (sol.Speed < rules.MinSpeed || sol.Speed > rules.MaxSpeed) continue;
 

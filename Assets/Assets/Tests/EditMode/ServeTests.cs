@@ -20,7 +20,7 @@ namespace BenchToBanner.Physics.Tests
         public void EveryServe_IsLegal_ForBothKinds_BothSides_ManySeeds()
         {
             int found = 0;
-            foreach (ServeKind kind in new[] { ServeKind.Float, ServeKind.Jump })
+            foreach (ServeKind kind in new[] { ServeKind.Float, ServeKind.Jump, ServeKind.SkyBall })
             {
                 ServeRules rules = ServeRules.For(kind);
                 foreach (int side in new[] { -1, 1 })
@@ -53,7 +53,7 @@ namespace BenchToBanner.Physics.Tests
                     }
                 }
             }
-            Assert.AreEqual(240, found);
+            Assert.AreEqual(360, found);
         }
 
         [Test]
@@ -70,6 +70,34 @@ namespace BenchToBanner.Physics.Tests
             }
             Assert.Greater(jumpSpeed / n, floatSpeed / n + 3.0, "jump serves should be clearly faster on average");
             Assert.Greater(jumpHeight / n, floatHeight / n + 0.5, "jump serves are hit from higher up");
+        }
+
+        [Test]
+        public void SkyBall_IsHitLow_PeaksHigh_AndDropsAlmostVertically()
+        {
+            ServeRules rules = ServeRules.For(ServeKind.SkyBall);
+            double flightSum = 0.0, floatFlightSum = 0.0;
+            int n = 40;
+            for (ulong seed = 1; seed <= (ulong)n; seed++)
+            {
+                ServeShot s = Plan(-1, seed, ServeKind.SkyBall);
+                Assert.IsTrue(s.Found, "seed " + seed);
+                double rise = s.Flight.ApexHeight - s.Contact.Y;
+                Assert.GreaterOrEqual(rise, rules.MinApexRise - 0.1, "peaks at least the minimum rise above the contact");
+                Assert.LessOrEqual(rise, rules.MaxApexRise + 0.1, "and no more than the maximum");
+                Assert.LessOrEqual(s.Contact.Y, 1.4 + 1e-9, "underhand serves are hit low");
+
+                // Steep descent: the last recorded velocity is far more vertical than horizontal.
+                BallState last = s.Flight.Samples[s.Flight.Samples.Count - 2];
+                double horizontal = System.Math.Sqrt(last.Velocity.X * last.Velocity.X + last.Velocity.Z * last.Velocity.Z);
+                Assert.Less(last.Velocity.Y, 0.0);
+                Assert.Greater(-last.Velocity.Y, 2.0 * horizontal, "sky ball should come down more than 60 degrees from the horizontal");
+
+                flightSum += s.Flight.LandingTime;
+                floatFlightSum += Plan(-1, seed, ServeKind.Float).Flight.LandingTime;
+            }
+            Assert.Greater(flightSum / n, 2.5, "sky balls hang in the air for several seconds");
+            Assert.Greater(flightSum / n, floatFlightSum / n + 1.0, "and much longer than float serves");
         }
 
         [Test]

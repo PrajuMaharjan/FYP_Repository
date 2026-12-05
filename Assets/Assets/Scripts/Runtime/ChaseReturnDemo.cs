@@ -25,7 +25,7 @@ namespace BenchToBanner.Runtime
     ///
     /// Units are metres. X = court length (net at X = 0), Y = up, Z = court width.
     /// </summary>
-    public enum DemoServeKind { Float, Jump, Random }
+    public enum DemoServeKind { Float, Jump, Random, SkyBall } // SkyBall is last so scenes saved before it existed keep their setting
 
     public sealed class ChaseReturnDemo : MonoBehaviour
     {
@@ -52,7 +52,7 @@ namespace BenchToBanner.Runtime
         [Header("Serve")]
         [Tooltip("Tick: the serve follows real serve limits: hit from behind the end line, at a realistic height and speed, clearing the net and landing in the far court. Untick for the simple serve below (Serve Flight Time / Serve Target).")]
         [SerializeField] private bool useServeModel = true;
-        [Tooltip("Float = standing serve, about 13-20 m/s. Jump = jump serve, about 20-28 m/s and hit higher. Random picks one per rally from the seed.")]
+        [Tooltip("Float = standing serve, about 13-20 m/s. Jump = jump serve, about 20-28 m/s and hit higher. SkyBall = underhand, hit low and lofted 8-16 m above the contact point so it drops almost vertically. Random picks one of the three per rally from the seed.")]
         [SerializeField] private DemoServeKind serveKind = DemoServeKind.Random;
 
         [Header("Flight times (seconds)")]
@@ -204,9 +204,15 @@ namespace BenchToBanner.Runtime
             if (useServeModel)
             {
                 DeterministicRng serveRng = new DeterministicRng(unchecked((ulong)(uint)_activeSeed) ^ 0x5E4E5EUL);
-                ServeKind kind = serveKind == DemoServeKind.Float ? ServeKind.Float
-                               : serveKind == DemoServeKind.Jump ? ServeKind.Jump
-                               : (serveRng.NextDouble() < 0.5 ? ServeKind.Float : ServeKind.Jump);
+                ServeKind kind;
+                if (serveKind == DemoServeKind.Float) kind = ServeKind.Float;
+                else if (serveKind == DemoServeKind.Jump) kind = ServeKind.Jump;
+                else if (serveKind == DemoServeKind.SkyBall) kind = ServeKind.SkyBall;
+                else
+                {
+                    double pick = serveRng.NextDouble();
+                    kind = pick < 1.0 / 3.0 ? ServeKind.Float : (pick < 2.0 / 3.0 ? ServeKind.Jump : ServeKind.SkyBall);
+                }
                 ServeShot shot = ServePlanner.Plan(servingSide, _court, _config, serveRng, ServeRules.For(kind));
                 if (shot.Found)
                 {
