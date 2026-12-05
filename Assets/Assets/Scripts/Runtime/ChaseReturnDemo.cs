@@ -25,6 +25,8 @@ namespace BenchToBanner.Runtime
     ///
     /// Units are metres. X = court length (net at X = 0), Y = up, Z = court width.
     /// </summary>
+    public enum DemoServeKind { Float, Jump, Random }
+
     public sealed class ChaseReturnDemo : MonoBehaviour
     {
         [Header("Scene objects")]
@@ -47,8 +49,14 @@ namespace BenchToBanner.Runtime
         [SerializeField] private Color teamOneColor = new Color(0.9f, 0.3f, 0.3f);
         [SerializeField] private Color teamTwoColor = new Color(0.3f, 0.5f, 0.95f);
 
+        [Header("Serve")]
+        [Tooltip("Tick: the serve follows real serve limits: hit from behind the end line, at a realistic height and speed, clearing the net and landing in the far court. Untick for the simple serve below (Serve Flight Time / Serve Target).")]
+        [SerializeField] private bool useServeModel = true;
+        [Tooltip("Float = standing serve, about 13-20 m/s. Jump = jump serve, about 20-28 m/s and hit higher. Random picks one per rally from the seed.")]
+        [SerializeField] private DemoServeKind serveKind = DemoServeKind.Random;
+
         [Header("Flight times (seconds)")]
-        [Tooltip("How long the serve is in the air. 5 s is a very high, slow arc (about 30 m).")]
+        [Tooltip("Simple serve only (Use Serve Model off): how long the serve is in the air. 5 s is a very high, slow arc (about 30 m).")]
         [SerializeField] private float serveFlightTime = 5f;
         [Tooltip("Each return takes a random time between Min and Max, so the arcs differ. Short times are flat and fast and may hit the net. Set Max to 0 to use normal-looking arcs of random height instead.")]
         [SerializeField] private float returnFlightTimeMin = 1.5f;
@@ -188,26 +196,52 @@ namespace BenchToBanner.Runtime
             _sim.ChaseWhenUnreachable = chaseUntilItLands;
             _sim.TouchesPerSide = touchesPerSide;
 
-            // Serve from the ball's start position to the other side of the net.
-            Vec3d serveFrom = ToSim(_ballStart - _ballPivotOffset - new Vector3(0f, _ballLift, 0f));
+            // Serve. The ball's start position only says which side serves.
             int servingSide = _ballStart.x < 0f ? -1 : 1;
-            Vec3d serveTo;
-            if (serveTarget != null)
+            Vec3d serveFrom = ToSim(_ballStart - _ballPivotOffset - new Vector3(0f, _ballLift, 0f));
+            string serveText = null;
+
+            if (useServeModel)
             {
-                Vec3d t = ToSim(serveTarget.position);
-                serveTo = new Vec3d(t.X, System.Math.Max(t.Y, _config.Radius), t.Z);
-            }
-            else
-            {
-                DeterministicRng rng = new DeterministicRng(unchecked((ulong)(uint)_activeSeed) ^ 0xC0FFEEUL);
-                serveTo = new Vec3d(-servingSide * rng.Range(2.0, _court.HalfLength - 1.0), _config.Radius,
-                                    rng.Range(-3.5, 3.5));
+                DeterministicRng serveRng = new DeterministicRng(unchecked((ulong)(uint)_activeSeed) ^ 0x5E4E5EUL);
+                ServeKind kind = serveKind == DemoServeKind.Float ? ServeKind.Float
+                               : serveKind == DemoServeKind.Jump ? ServeKind.Jump
+                               : (serveRng.NextDouble() < 0.5 ? ServeKind.Float : ServeKind.Jump);
+                ServeShot shot = ServePlanner.Plan(servingSide, _court, _config, serveRng, ServeRules.For(kind));
+                if (shot.Found)
+                {
+                    serveFrom = shot.Contact;
+                    _sim.StartFlight(shot.Contact, shot.Solution.Velocity);
+                    serveText = kind + " serve from world " + ToWorld(shot.Contact) + " at " + shot.Solution.Speed.ToString("F1") +
+                                " m/s, landing at " + ToWorld(shot.Flight.LandingPosition) + " after " + shot.Flight.LandingTime.ToString("F2") + " s";
+                }
+                else
+                {
+                    Debug.LogWarning("ChaseReturnDemo: no legal serve was found, so the simple serve is used for this rally.");
+                }
             }
 
-            if (!_sim.Serve(serveFrom, serveTo, serveFlightTime))
+            if (serveText == null)
             {
-                Debug.LogWarning("ChaseReturnDemo: the serve could not be solved. Try a different Serve Flight Time.");
-                return;
+                Vec3d serveTo;
+                if (serveTarget != null)
+                {
+                    Vec3d t = ToSim(serveTarget.position);
+                    serveTo = new Vec3d(t.X, System.Math.Max(t.Y, _config.Radius), t.Z);
+                }
+                else
+                {
+                    DeterministicRng rng = new DeterministicRng(unchecked((ulong)(uint)_activeSeed) ^ 0xC0FFEEUL);
+                    serveTo = new Vec3d(-servingSide * rng.Range(2.0, _court.HalfLength - 1.0), _config.Radius,
+                                        rng.Range(-3.5, 3.5));
+                }
+
+                if (!_sim.Serve(serveFrom, serveTo, serveFlightTime))
+                {
+                    Debug.LogWarning("ChaseReturnDemo: the serve could not be solved. Try a different Serve Flight Time.");
+                    return;
+                }
+                serveText = "simple serve aimed at world " + ToWorld(serveTo) + ", flight time " + serveFlightTime + " s";
             }
 
             _clock.Reset();
@@ -216,9 +250,9 @@ namespace BenchToBanner.Runtime
             _currBall = serveFrom;
             _running = true;
             _status = "Rally running";
+            ball.position = ToWorld(serveFrom) + _ballPivotOffset + new Vector3(0f, _ballLift, 0f);
             ProcessEvents();
-            Debug.Log("ChaseReturnDemo: serve aimed at world " + ToWorld(serveTo) + ", flight time " + serveFlightTime +
-                      " s, returns " + (randomTimes ? "random " + rules.MinFlightTime + "-" + rules.MaxFlightTime + " s each" : "normal arcs") +
+            Debug.Log("ChaseReturnDemo: " + serveText + ", returns " + (randomTimes ? "random " + rules.MinFlightTime + "-" + rules.MaxFlightTime + " s each" : "normal arcs") +
                       " (seed " + _activeSeed + (randomizeSeed ? ": put this in Seed and untick Randomize Seed to replay this rally" : "") + ").");
         }
 
