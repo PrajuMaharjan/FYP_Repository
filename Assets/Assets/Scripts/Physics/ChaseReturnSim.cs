@@ -26,6 +26,8 @@ namespace BenchToBanner.Physics
         public string Text;
         /// <summary>On a Contact: the fixed return flight time could not clear the net, so a normal arc was used.</summary>
         public bool Fallback;
+        /// <summary>On a Contact: the player jumped and attacked (spiked) the ball.</summary>
+        public bool Attack;
         /// <summary>On a Contact: which touch this was for the team (1, 2 or 3), and how many the team gets.</summary>
         public int Touch;
         public int TouchesAllowed;
@@ -68,6 +70,14 @@ namespace BenchToBanner.Physics
         public int TouchesPerSide = 1;
         /// <summary>Where the pass and the set are aimed (only used when TouchesPerSide is 2 or 3).</summary>
         public TouchRules Touch = new TouchRules();
+
+        /// <summary>
+        /// If true, the LAST touch of a possession (after the set, or after the pass in a two-touch rally) is an attack when the
+        /// ball is high enough: a hitter runs to a point, jumps and spikes it. If the ball is not high enough, or no legal spike
+        /// exists, that touch is an ordinary arced return instead.
+        /// </summary>
+        public bool AttacksEnabled = false;
+        public AttackRules Attack = new AttackRules();
 
         private readonly DeterministicRng _rng;
         private TrajectoryResult _flight;
@@ -123,7 +133,13 @@ namespace BenchToBanner.Physics
             }
         }
 
-        public Vec3d PlayerPosition(int i) { return _flight == null ? Players[i].Position : Players[i].PositionAt(LocalTime); }
+        /// <summary>X and Z are where the player stands; Y is how far their feet are above the floor (non-zero only while jumping).</summary>
+        public Vec3d PlayerPosition(int i)
+        {
+            if (_flight == null) return Players[i].Position;
+            Vec3d p = Players[i].PositionAt(LocalTime);
+            return new Vec3d(p.X, Players[i].HeightAt(LocalTime), p.Z);
+        }
         public double PlayerSpeed(int i) { return _flight == null ? 0.0 : Players[i].SpeedAt(LocalTime); }
         public Vec3d PlayerDirection(int i) { return Players[i].Direction; }
 
@@ -210,17 +226,36 @@ namespace BenchToBanner.Physics
             _lastToucher = idx;
 
             bool capped = ContactCount >= MaxContacts;
+            bool attackPlanned = _plan.IsAttack;
+            bool attacked = false;
             ReturnShot shot = new ReturnShot();
             TouchShot pass = new TouchShot();
             if (!capped)
             {
-                if (crossesNet) shot = ReturnPlanner.Plan(ballPos, -side, Court, Config, _rng, Rules);
+                if (crossesNet)
+                {
+                    if (attackPlanned)
+                    {
+                        shot = AttackPlanner.PlanShot(ballPos, side, Court, Config, _rng, Attack);
+                        attacked = shot.Found;
+                    }
+                    if (!shot.Found) shot = ReturnPlanner.Plan(ballPos, -side, Court, Config, _rng, Rules);
+                }
                 else pass = TouchPlanner.Plan(ballPos, side, touch, idx, Players, Court, Config, Intercept, _rng, Touch);
             }
 
             string text = allowed == 1
                 ? "Player " + idx + " returned the ball."
                 : "Player " + idx + " made touch " + touch + " of " + allowed + " (" + TouchName(touch, allowed) + ").";
+            if (attacked)
+            {
+                text = "Player " + idx + " jumped and attacked the ball (touch " + touch + " of " + allowed + ") at " +
+                       ballPos.Y.ToString("0.00", CultureInfo.InvariantCulture) + " m.";
+            }
+            else if (attackPlanned)
+            {
+                text += " No legal attack was possible from there, so a normal arced return was played.";
+            }
             if (shot.Found && shot.UsedFallback)
             {
                 text += " The fixed return flight time (" + Rules.FixedFlightTime.ToString("0.##", CultureInfo.InvariantCulture) +
@@ -229,6 +264,7 @@ namespace BenchToBanner.Physics
             AddEvent(SimEventType.Contact, idx, ballPos, playerPos, text);
             SimEventInfo ev = Log[Log.Count - 1];
             ev.Fallback = shot.Found && shot.UsedFallback;
+            ev.Attack = attacked;
             ev.Touch = touch;
             ev.TouchesAllowed = allowed;
             Log[Log.Count - 1] = ev;
@@ -283,9 +319,23 @@ namespace BenchToBanner.Physics
             }
             _plan = InterceptPlanner.Plan(flight, Players, Court, Intercept, _lastToucher);
 
+            // If the next touch is the last one of the possession and the ball is high enough, try to attack it.
+            if (AttacksEnabled && flight.Landed)
+            {
+                int receiveSide = Court.SideOf(flight.LandingPosition);
+                int allowedTouches = Math.Max(1, Math.Min(3, TouchesPerSide));
+                int nextTouch = receiveSide == _possessionSide ? _touches + 1 : 1;
+                if (nextTouch >= 2 && nextTouch >= allowedTouches)
+                {
+                    InterceptPlan attack = AttackPlanner.PlanIntercept(flight, Players, Court, Intercept, Attack, _lastToucher);
+                    if (attack.Feasible) _plan = attack;
+                }
+            }
+
             if (_plan.Feasible)
             {
                 Players[_plan.PlayerIndex].StartRun(_plan.RunTarget);
+                if (_plan.IsAttack) Players[_plan.PlayerIndex].StartJump(_plan.TakeoffTime);
             }
             else
             {
@@ -417,7 +467,7 @@ namespace BenchToBanner.Physics
             for (int i = 0; i < Players.Count; i++)
             {
                 Vec3d p = PlayerPosition(i);
-                MixDouble(p.X); MixDouble(p.Z);
+                MixDouble(p.X); MixDouble(p.Y); MixDouble(p.Z);
             }
         }
 

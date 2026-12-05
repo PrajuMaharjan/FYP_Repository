@@ -27,6 +27,12 @@ namespace BenchToBanner.Runtime
         [SerializeField] private float reactionTime = 0.3f;
         [SerializeField] private float reachRadius = 0.6f;
 
+        [Header("Jumping (attacks)")]
+        [Tooltip("Height of the hand/ball contact above the floor when standing and reaching overhead (m).")]
+        [SerializeField] private float standingReach = 2.45f;
+        [Tooltip("How much higher a full jump lifts the hand (m). 0 = this player never jumps.")]
+        [SerializeField] private float jumpHeight = 0.75f;
+
         [Header("Standing height")]
         [Tooltip("Height of this character's pivot above the floor surface. 0 when the pivot is at the feet (most humanoid models). " +
                  "If the feet float, lower it; if they sink into the floor, raise it.")]
@@ -43,6 +49,8 @@ namespace BenchToBanner.Runtime
         public float MaxSpeed { get { return maxSpeed; } }
         public float ReactionTime { get { return reactionTime; } }
         public float ReachRadius { get { return reachRadius; } }
+        public float StandingReach { get { return standingReach; } }
+        public float JumpHeight { get { return jumpHeight; } }
         public float FootOffset { get { return footOffset; } }
 
         /// <summary>-1 = side A (X &lt; 0), +1 = side B (X &gt; 0). Set once, from the starting position.</summary>
@@ -101,7 +109,7 @@ namespace BenchToBanner.Runtime
         /// Place the character and update its animation. Called every frame by ChaseReturnDemo.
         /// speed is metres per second, heading is the direction of the current run (zero when standing).
         /// </summary>
-        public void Apply(Vector3 position, float speed, Vector3 heading)
+        public void Apply(Vector3 position, float speed, Vector3 heading, bool airborne = false)
         {
             transform.position = position;
 
@@ -116,7 +124,7 @@ namespace BenchToBanner.Runtime
             _animSpeed = Mathf.Lerp(_animSpeed, speed, 1f - Mathf.Exp(-animationSmoothing * Time.deltaTime));
             if (_hasSpeed) animator.SetFloat(SpeedHash, _animSpeed);
             if (_hasMotionSpeed) animator.SetFloat(MotionSpeedHash, 1f);
-            if (_hasGrounded) animator.SetBool(GroundedHash, true);
+            if (_hasGrounded) animator.SetBool(GroundedHash, !airborne);
         }
     }
 }

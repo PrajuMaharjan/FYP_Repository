@@ -26,6 +26,10 @@ namespace BenchToBanner.Physics
         public double Time;          // seconds after the flight began
         public Vec3d RunTarget;      // floor point (Y = 0) the player should run to
         public Vec3d ContactPoint;   // ball centre at the moment it is played
+        /// <summary>True when the ball is attacked: the player runs to a point, jumps, and hits it overhead.</summary>
+        public bool IsAttack;
+        /// <summary>Attacks only: when (seconds after the flight began) the player leaves the floor.</summary>
+        public double TakeoffTime;
     }
 
     /// <summary>

@@ -15,8 +15,8 @@ namespace BenchToBanner.Physics
         /// <summary>The second touch (set): a lower ball to a spot close to the net.</summary>
         public double SetMinDistanceFromNet = 1.0;
         public double SetMaxDistanceFromNet = 2.0;
-        public double SetMinFlightTime = 0.9;
-        public double SetMaxFlightTime = 1.5;
+        public double SetMinFlightTime = 1.2;
+        public double SetMaxFlightTime = 1.9;
 
         /// <summary>Targets stay at least this far inside the side lines (m).</summary>
         public double LineMargin = 1.0;

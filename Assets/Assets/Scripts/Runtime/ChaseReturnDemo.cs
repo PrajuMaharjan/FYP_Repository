@@ -71,6 +71,8 @@ namespace BenchToBanner.Runtime
         [Tooltip("Touches a team takes before the ball goes back over the net. 3 = pass, set, attack. 1 = return it straight away. Nobody touches twice in a row.")]
         [Range(1, 3)]
         [SerializeField] private int touchesPerSide = 3;
+        [Tooltip("The last touch of a possession is an attack: a hitter runs under the set, jumps and spikes it if it is high enough. Otherwise a normal arced return is played.")]
+        [SerializeField] private bool attacksEnabled = true;
         [Tooltip("The net is an obstacle: a return that does not clear the net tape hits it and drops on the hitter's side, and the rally ends.")]
         [SerializeField] private bool netStopsBall = true;
         [Tooltip("The rally stops after this many returns.")]
@@ -175,7 +177,8 @@ namespace BenchToBanner.Runtime
                     Debug.LogWarning("ChaseReturnDemo: '" + _all[i].name + "' starts within 0.5 m of the net; move it onto one side.");
                 }
                 agents.Add(new PlayerAgent(_all[i].Side, new Vec3d(start.x, 0.0, start.z),
-                                           _all[i].MaxSpeed, _all[i].ReactionTime, _all[i].ReachRadius));
+                                           _all[i].MaxSpeed, _all[i].ReactionTime, _all[i].ReachRadius,
+                                           _all[i].StandingReach, _all[i].JumpHeight));
             }
 
             _activeSeed = randomizeSeed ? (System.Environment.TickCount ^ System.Guid.NewGuid().GetHashCode()) & 0x7FFFFFFF : seed;
@@ -195,6 +198,7 @@ namespace BenchToBanner.Runtime
             _sim.MaxContacts = maxContacts;
             _sim.ChaseWhenUnreachable = chaseUntilItLands;
             _sim.TouchesPerSide = touchesPerSide;
+            _sim.AttacksEnabled = attacksEnabled;
 
             // Serve. The ball's start position only says which side serves.
             int servingSide = _ballStart.x < 0f ? -1 : 1;
@@ -306,9 +310,9 @@ namespace BenchToBanner.Runtime
             {
                 Vec3d p = _sim.PlayerPosition(i);
                 Vec3d d = _sim.PlayerDirection(i);
-                _all[i].Apply(new Vector3((float)p.X, _floorY + _all[i].FootOffset, (float)p.Z),
+                _all[i].Apply(new Vector3((float)p.X, _floorY + _all[i].FootOffset + (float)p.Y, (float)p.Z),
                                  (float)_sim.PlayerSpeed(i),
-                                 new Vector3((float)d.X, 0f, (float)d.Z));
+                                 new Vector3((float)d.X, 0f, (float)d.Z), p.Y > 0.02);
             }
         }
 
@@ -325,6 +329,7 @@ namespace BenchToBanner.Runtime
                         _status = e.TouchesAllowed > 1
                             ? team + ": touch " + e.Touch + "/" + e.TouchesAllowed + " by " + _all[e.Player].name
                             : team + ": return #" + _sim.ContactCount + " by " + _all[e.Player].name;
+                        if (e.Attack) _status += " (ATTACK)";
                         Debug.Log("ChaseReturnDemo: " + team + ", contact #" + _sim.ContactCount + " by '" + _all[e.Player].name + "'. " + e.Text);
                         if (e.Fallback) Debug.LogWarning("ChaseReturnDemo: " + e.Text);
                         break;
