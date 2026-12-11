@@ -3,6 +3,7 @@
     "rootNamespace": "BenchToBanner.Physics.Tests",
     "references": [
         "BenchToBanner.Physics",
+        "BenchToBanner.Match",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

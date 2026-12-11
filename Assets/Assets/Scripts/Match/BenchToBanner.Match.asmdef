@@ -1,0 +1,14 @@
+{
+    "name": "BenchToBanner.Match",
+    "rootNamespace": "BenchToBanner.Match",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
