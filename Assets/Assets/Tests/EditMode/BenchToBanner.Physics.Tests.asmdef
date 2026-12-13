@@ -4,6 +4,7 @@
     "references": [
         "BenchToBanner.Physics",
         "BenchToBanner.Match",
+        "BenchToBanner.AI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

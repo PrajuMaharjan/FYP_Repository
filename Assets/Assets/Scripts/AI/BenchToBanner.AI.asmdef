@@ -1,0 +1,17 @@
+{
+    "name": "BenchToBanner.AI",
+    "rootNamespace": "BenchToBanner.AI",
+    "references": [
+        "BenchToBanner.Physics",
+        "BenchToBanner.Match"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
