@@ -63,6 +63,69 @@ namespace BenchToBanner.Physics
     /// </summary>
     public static class BlockPlanner
     {
+        // The blocker whose hands cover the ball at this moment, nearest along the net first (the first one listed on a tie); -1 if none.
+        private static int PickBlocker(Vec3d contact, double time, IList<Blocker> blockers, double radius, BlockSettings settings)
+        {
+            int best = -1;
+            double bestDz = double.MaxValue;
+            for (int i = 0; i < blockers.Count; i++)
+            {
+                Blocker k = blockers[i];
+                if (time < k.WindowStart || time > k.WindowEnd) continue;
+                double dz = Math.Abs(contact.Z - k.Z);
+                if (dz > settings.HalfWidth + radius) continue;
+                if (contact.Y > k.ReachY + radius) continue;
+                if (contact.Y < k.ReachY - settings.PadHeight - radius) continue;
+                if (dz < bestDz) { bestDz = dz; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// One step of a live ball: did the ball, going from <paramref name="prev"/> to <paramref name="next"/> in one tick, run into a
+        /// blocker's hands? Same hands and deflection as <see cref="Resolve"/>, but checked a tick at a time so the hands can be wherever
+        /// live players have put them. The blockers' windows are compared with <paramref name="time"/>. After is not filled in: the caller
+        /// carries on stepping the ball from ContactPosition with OutgoingVelocity.
+        /// </summary>
+        public static BlockResult CheckStep(BallState prev, BallState next, double time, int attackerSide, IList<Blocker> blockers,
+                                            BallPhysicsConfig cfg, BlockSettings settings = null)
+        {
+            if (attackerSide != -1 && attackerSide != 1) throw new ArgumentOutOfRangeException("attackerSide");
+            if (settings == null) settings = BlockSettings.Default;
+            BlockResult none = new BlockResult();
+            none.BlockerIndex = -1;
+            none.BlockerId = -1;
+            if (blockers == null || blockers.Count == 0) return none;
+
+            double radius = cfg.Radius;
+            double planeX = settings.HandsOverNet + radius;
+            double a = attackerSide * prev.Position.X, b = attackerSide * next.Position.X;
+            if (!(a > planeX && b <= planeX)) return none;
+
+            double s = (a - planeX) / (a - b);
+            Vec3d contact = new Vec3d(attackerSide * planeX,
+                prev.Position.Y + (next.Position.Y - prev.Position.Y) * s,
+                prev.Position.Z + (next.Position.Z - prev.Position.Z) * s);
+            Vec3d incoming = new Vec3d(
+                prev.Velocity.X + (next.Velocity.X - prev.Velocity.X) * s,
+                prev.Velocity.Y + (next.Velocity.Y - prev.Velocity.Y) * s,
+                prev.Velocity.Z + (next.Velocity.Z - prev.Velocity.Z) * s);
+
+            int best = PickBlocker(contact, time, blockers, radius, settings);
+            if (best < 0) return none;
+
+            BlockResult r = new BlockResult();
+            r.Blocked = true;
+            r.BlockerIndex = best;
+            r.BlockerId = blockers[best].Id;
+            r.BackRow = blockers[best].BackRow;
+            r.ContactTime = time;
+            r.ContactPosition = contact;
+            r.IncomingVelocity = incoming;
+            r.OutgoingVelocity = ContactModel.BlockDeflect(incoming, new Vec3d(attackerSide, 0.0, 0.0), settings.Restitution, settings.TangentialRetention);
+            return r;
+        }
+
         public static BlockResult Resolve(TrajectoryResult flight, int attackerSide, IList<Blocker> blockers, CourtSpec court,
                                           BallPhysicsConfig cfg, BlockSettings settings = null)
         {
@@ -106,18 +169,7 @@ namespace BenchToBanner.Physics
                 a.Velocity.Z + (b.Velocity.Z - a.Velocity.Z) * s);
             double time = a.Time + s * dt;
 
-            int best = -1;
-            double bestDz = double.MaxValue;
-            for (int i = 0; i < blockers.Count; i++)
-            {
-                Blocker k = blockers[i];
-                if (time < k.WindowStart || time > k.WindowEnd) continue;
-                double dz = Math.Abs(contact.Z - k.Z);
-                if (dz > settings.HalfWidth + radius) continue;
-                if (contact.Y > k.ReachY + radius) continue;
-                if (contact.Y < k.ReachY - settings.PadHeight - radius) continue;
-                if (dz < bestDz) { bestDz = dz; best = i; }
-            }
+            int best = PickBlocker(contact, time, blockers, radius, settings);
             if (best < 0) return none;
 
             Vec3d normal = new Vec3d(attackerSide, 0.0, 0.0);   // towards the attacker's side

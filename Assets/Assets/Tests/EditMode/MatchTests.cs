@@ -328,6 +328,21 @@ namespace BenchToBanner.Physics.Tests
         }
 
         [Test]
+        public void LastPointWinner_IsTheTeam_EvenWhenSidesJustSwitched()
+        {
+            GameMatch m = M();
+            for (int set = 0; set < 4; set++)
+            {
+                int winner = set % 2;
+                while (m.Score.CurrentSet == set + 1) { if (m.ServingTeam == winner) ServeAce(m); else ServeOut(m); }
+            }
+            int guard = 0;
+            while (m.Score.Points(0) < 8 && m.Score.Points(1) < 8 && guard++ < 100) { if (m.ServingTeam == 0) ServeAce(m); else ServeOut(m); }
+            Assert.IsTrue(m.SidesJustSwitched);
+            Assert.AreEqual(m.Score.Points(0) == 8 ? 0 : 1, m.LastPointWinner);
+        }
+
+        [Test]
         public void SameSeed_Script_GivesIdenticalMatchFingerprint()
         {
             ulong a = RunScript(5), b = RunScript(5), c = RunScript(6);

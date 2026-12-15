@@ -107,7 +107,8 @@ namespace BenchToBanner.Physics.Tests
             Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.Spot(1, 7, FormationPhase.Defence));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.ServerSpot(0));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.SetterSpot(2));
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.ApproachSpot(1, 0));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.ApproachSpot(1, 2));
+            Assert.AreEqual(0.0, Formation.ApproachSpot(1, 0).Z, 1e-12);
             Assert.Throws<System.ArgumentOutOfRangeException>(() => Formation.ApproachSpot(0, 1));
         }
     }

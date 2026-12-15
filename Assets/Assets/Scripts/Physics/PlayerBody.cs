@@ -9,17 +9,19 @@ namespace BenchToBanner.Physics
         public double MoveX;
         public double MoveZ;
         public bool Jump;
+        /// <summary>True only on the tick the dive button is pressed. Dives along the movement direction (or the facing, if the stick is idle).</summary>
+        public bool Dive;
 
-        public BodyInput(double moveX, double moveZ, bool jump = false)
+        public BodyInput(double moveX, double moveZ, bool jump = false, bool dive = false)
         {
-            MoveX = moveX; MoveZ = moveZ; Jump = jump;
+            MoveX = moveX; MoveZ = moveZ; Jump = jump; Dive = dive;
         }
 
         public static readonly BodyInput None = new BodyInput(0.0, 0.0, false);
     }
 
     /// <summary>The kinds of ball contact the controlled player can ask for.</summary>
-    public enum ContactAction { Receive, Set, Spike }
+    public enum ContactAction { Receive, Set, Spike, Dive }
 
     /// <summary>Tuning values for the controlled player's body. All first-pass numbers for playtests.</summary>
     public sealed class BodySettings
@@ -36,6 +38,14 @@ namespace BenchToBanner.Physics
         public double ReceiveMaxY = 1.6;
         public double SetMinY = 1.4;           // lowest ball-centre height an overhead set can be played at
         public double SpikeMinY = 2.7;         // lowest ball-centre height a spike can be hit at (player must be in the air)
+        public double DiveSpeed = 5.5;         // m/s along the dive direction during the lunge
+        public double DiveLungeTime = 0.3;     // s at full dive speed
+        public double DiveFriction = 10.0;     // m/s^2, how fast the slide on the floor slows down
+        public double DiveGetUpTime = 0.5;     // s lying still before the player can move again
+        public double DiveReach = 1.0;         // m, horizontal reach to the ball while diving or sliding
+        public double DiveMinY = 0.1;          // ball-centre height band for a dive save
+        public double DiveMaxY = 0.7;
+        public double DiveHandHeight = 0.3;    // hands are this high while down
 
         public static BodySettings Default { get { return new BodySettings(); } }
     }
@@ -65,6 +75,10 @@ namespace BenchToBanner.Physics
 
         private const double Epsilon = 1e-12;
 
+        private enum DivePhase { None, Lunge, Slide, GetUp }
+        private DivePhase _dive;
+        private double _diveTimer;
+
         public PlayerBody(int side, Vec3d position, BodySettings settings = null, double timeStep = 1.0 / 120.0)
         {
             if (side != -1 && side != 1) throw new ArgumentOutOfRangeException("side", "must be -1 or +1");
@@ -83,8 +97,14 @@ namespace BenchToBanner.Physics
 
         public bool IsAirborne { get { return Position.Y > 0.0; } }
 
+        /// <summary>In a dive that can still reach a ball: the lunge and the slide.</summary>
+        public bool IsDiving { get { return _dive == DivePhase.Lunge || _dive == DivePhase.Slide; } }
+
+        /// <summary>Anywhere in a dive: lunging, sliding or getting up. The player cannot steer, jump or dive again.</summary>
+        public bool IsDown { get { return _dive != DivePhase.None; } }
+
         /// <summary>Height of the hands (and so of the ball centre they can play) right now.</summary>
-        public double HandHeight { get { return Settings.StandingReach + Position.Y; } }
+        public double HandHeight { get { return IsDown ? Settings.DiveHandHeight : Settings.StandingReach + Position.Y; } }
 
         public double HorizontalSpeed { get { return Math.Sqrt(Velocity.X * Velocity.X + Velocity.Z * Velocity.Z); } }
 
@@ -94,6 +114,8 @@ namespace BenchToBanner.Physics
             Position = Clamp(new Vec3d(position.X, 0.0, position.Z));
             Velocity = Vec3d.Zero;
             TakeoffPosition = Position;
+            _dive = DivePhase.None;
+            _diveTimer = 0.0;
         }
 
         public void Step(BodyInput input)
@@ -108,7 +130,36 @@ namespace BenchToBanner.Physics
             if (len > Epsilon) Facing = new Vec3d(mx / len, 0.0, mz / len);
 
             bool grounded = y <= 0.0;
-            if (grounded)
+            if (_dive != DivePhase.None)
+            {
+                // Down on the floor: no steering, no jumping. The dive is a lunge, then a slide that friction slows, then getting up.
+                _diveTimer -= dt;
+                double sp = Math.Sqrt(vx * vx + vz * vz);
+                if (_dive == DivePhase.Lunge)
+                {
+                    if (_diveTimer <= 0.0) { _dive = DivePhase.Slide; }
+                }
+                else if (_dive == DivePhase.Slide)
+                {
+                    double drop = Settings.DiveFriction * dt;
+                    if (sp <= drop) { vx = 0.0; vz = 0.0; _dive = DivePhase.GetUp; _diveTimer = Settings.DiveGetUpTime; }
+                    else { vx -= vx / sp * drop; vz -= vz / sp * drop; }
+                }
+                else if (_diveTimer <= 0.0) { _dive = DivePhase.None; }
+                grounded = false;   // skip the walking and jumping rules below
+                y = 0.0; vy = 0.0;
+            }
+            else if (grounded && input.Dive)
+            {
+                Vec3d dir = Facing;   // already turned to the stick above, or the way they last faced
+                if (dir.SqrMagnitude < Epsilon) dir = new Vec3d(-Side, 0.0, 0.0);   // nothing to go by: dive towards the net
+                Facing = dir;
+                vx = dir.X * Settings.DiveSpeed; vz = dir.Z * Settings.DiveSpeed;
+                _dive = DivePhase.Lunge;
+                _diveTimer = Settings.DiveLungeTime;
+                grounded = false;
+            }
+            if (_dive == DivePhase.None && grounded)
             {
                 // steer towards the wanted velocity, changing it by at most Acceleration * dt
                 double wx = mx * Settings.MaxSpeed, wz = mz * Settings.MaxSpeed;
@@ -168,6 +219,10 @@ namespace BenchToBanner.Physics
         /// </summary>
         public bool CanPlay(ContactAction action, Vec3d ball)
         {
+            if (action == ContactAction.Dive)
+                return IsDiving && PlayerAgent.Distance2D(Position, ball) <= Settings.DiveReach
+                    && ball.Y >= Settings.DiveMinY && ball.Y <= Settings.DiveMaxY;
+            if (IsDown) return false;   // lying on the floor: only a dive save is possible
             if (PlayerAgent.Distance2D(Position, ball) > Settings.Reach) return false;
             switch (action)
             {
@@ -198,6 +253,8 @@ namespace BenchToBanner.Physics
             h = Mix(h, BitConverter.DoubleToInt64Bits(Velocity.X));
             h = Mix(h, BitConverter.DoubleToInt64Bits(Velocity.Y));
             h = Mix(h, BitConverter.DoubleToInt64Bits(Velocity.Z));
+            h = Mix(h, (long)_dive);
+            h = Mix(h, BitConverter.DoubleToInt64Bits(_diveTimer));
             h = Mix(h, Tick);
             return h;
         }

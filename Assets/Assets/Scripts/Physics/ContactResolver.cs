@@ -20,6 +20,8 @@ namespace BenchToBanner.Physics
     {
         /// <summary>Forearm pass: flight time grows from Min to Max as the aim point goes from 0 to FullDistance metres away.</summary>
         public double PassMinFlight = 1.2, PassMaxFlight = 2.2, PassFullDistance = 12.0;
+        /// <summary>Dive save: a scrambled dig, so it is always a high, slow ball (long flight) that mostly goes where the aim says.</summary>
+        public double DiveMinFlight = 1.6, DiveMaxFlight = 2.2;
         /// <summary>Overhead set: same idea.</summary>
         public double SetMinFlight = 1.2, SetMaxFlight = 1.9, SetFullDistance = 6.0;
         /// <summary>A pass or set may not need a launch faster than this (m/s); other flight times are tried until it does not.</summary>
@@ -91,6 +93,7 @@ namespace BenchToBanner.Physics
             double dist = PlayerAgent.Distance2D(ball, tgt);
             double minT, maxT, full;
             if (action == ContactAction.Set) { minT = s.SetMinFlight; maxT = s.SetMaxFlight; full = s.SetFullDistance; }
+            else if (action == ContactAction.Dive) { minT = s.DiveMinFlight; maxT = s.DiveMaxFlight; full = s.PassFullDistance; }
             else { minT = s.PassMinFlight; maxT = s.PassMaxFlight; full = s.PassFullDistance; }
             double f = full > 0.0 ? Math.Min(1.0, dist / full) : 1.0;
             double t = minT + (maxT - minT) * f;

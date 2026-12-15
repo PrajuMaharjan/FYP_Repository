@@ -51,11 +51,11 @@ namespace BenchToBanner.AI
             return Make(side, 1.5, 1.5);
         }
 
-        /// <summary>Where an attacker waits behind the attack line to start the approach. hand: -1 = left side, +1 = right side.</summary>
+        /// <summary>Where an attacker waits behind the attack line to start the approach. hand: -1 = left side, 0 = middle, +1 = right side.</summary>
         public static Vec3d ApproachSpot(int side, int hand)
         {
             CheckSide(side);
-            if (hand != -1 && hand != 1) throw new ArgumentOutOfRangeException("hand");
+            if (hand < -1 || hand > 1) throw new ArgumentOutOfRangeException("hand");
             return Make(side, 4.0, hand * 3.5);
         }
 

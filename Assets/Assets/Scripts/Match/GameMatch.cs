@@ -22,6 +22,8 @@ namespace BenchToBanner.Match
         public int RallyCount { get; private set; }
         public bool SetJustEnded { get; private set; }
         public bool SidesJustSwitched { get; private set; }
+        /// <summary>The team (0 or 1) that won the last rally. Use this, not the side: the teams may have changed ends when that point was scored.</summary>
+        public int LastPointWinner { get; private set; }
         private int _firstServerOfSet;
         private bool _decidingSwitchDone;
         private bool _scored;
@@ -64,6 +66,7 @@ namespace BenchToBanner.Match
             SetJustEnded = false;
             SidesJustSwitched = false;
             int winnerTeam = TeamOnSide(Rally.LastResult.WinnerSide);
+            LastPointWinner = winnerTeam;
             bool sideOut = winnerTeam != ServingTeam;
             bool setOver = Score.AddPoint(winnerTeam);
             if (sideOut)
