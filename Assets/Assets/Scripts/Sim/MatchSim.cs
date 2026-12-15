@@ -247,7 +247,13 @@ namespace BenchToBanner.Sim
             {
                 int t = k == 0 ? team : 1 - team;
                 int side = Match.SideOfTeam(t);
-                bool legal = Match.Teams[t].IsLegalAtService(p => _bodies[p].Position.X, p => _bodies[p].Position.Z, side);
+                // The human is judged at his rotation spot unless HumanOverlapFaults is on: he moves freely between rallies and a fault for
+                // standing in the wrong place would hand the AI a free point every rally.
+                int tt = t;
+                bool judgeHuman = Config.HumanOverlapFaults;
+                bool legal = Match.Teams[t].IsLegalAtService(
+                    p => (p == Config.HumanPlayer && !judgeHuman) ? SpotFor(tt, p).X : _bodies[p].Position.X,
+                    p => (p == Config.HumanPlayer && !judgeHuman) ? SpotFor(tt, p).Z : _bodies[p].Position.Z, side);
                 if (!legal)
                 {
                     Fire(RallyEvent.FaultCalled(FaultKind.Overlap, side));

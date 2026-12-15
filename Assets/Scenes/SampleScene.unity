@@ -873,7 +873,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 758450916}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35236d5106cdb8f41a87bdeaa90994dc, type: 3}
   m_Name: 
@@ -884,6 +884,24 @@ MonoBehaviour:
   maxSpeed: 200
   lookSpeed: 2
   showHelp: 1
+--- !u!114 &758450929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 758450916}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad4b133c927edee4ebcfa0cdcd3a5e10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.PlayerFollowCamera
+  match: {fileID: 2016844310}
+  distance: 7
+  height: 5
+  lookAhead: 4
+  followSharpness: 6
+  sidewaysFollow: 0.8
 --- !u!1 &890286810
 GameObject:
   m_ObjectHideFlags: 0
@@ -1079,6 +1097,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: MainCamera
       objectReference: {fileID: 0}
+    - target: {fileID: 9018249871969862650, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1089,6 +1111,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       insertIndex: -1
       addedObject: {fileID: 758450923}
+    - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 758450929}
   m_SourcePrefab: {fileID: 100100000, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
 --- !u!1001 &1113013969
 PrefabInstance:
@@ -1998,7 +2023,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dbb368bbaf5af3744855afee3b36be14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.MatchController
-  ball: {fileID: 0}
+  ball: {fileID: 1482274579}
   teamA:
   - {fileID: 1113013972}
   - {fileID: 413985295}

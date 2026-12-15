@@ -99,6 +99,11 @@ namespace BenchToBanner.Runtime
             }
         }
 
+        // The Starter Assets walk and run clips fire these animation events. Nothing needs them yet (footstep sounds come later);
+        // having a receiver stops the "has no receiver" warnings.
+        public void OnFootstep(AnimationEvent animationEvent) { }
+        public void OnLand(AnimationEvent animationEvent) { }
+
         /// <summary>Make the character face the net (call after it has played the ball).</summary>
         public void FaceNet()
         {

@@ -86,6 +86,8 @@ namespace BenchToBanner.Sim
         /// <summary>Seconds between rallies before the serve may happen, and after which a human who has not served is served for.</summary>
         public double ReadySeconds = 4.0, ServeTimeLimit = 8.0;
         public double PointPauseSeconds = 2.0, SetBreakSeconds = 4.0;
+        /// <summary>Off (default): the human is not called for overlap, so he can roam between rallies. On: strict rules for him too.</summary>
+        public bool HumanOverlapFaults = false;
         /// <summary>After a contact, nobody can touch the ball again for this long (it is leaving the hands).</summary>
         public double ContactLockout = 0.3;
         /// <summary>Only players this close to the net (m) can block.</summary>
