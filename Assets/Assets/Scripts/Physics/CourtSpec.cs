@@ -29,6 +29,19 @@ namespace BenchToBanner.Physics
             return System.Math.Abs(p.X) <= HalfLength && System.Math.Abs(p.Z) <= HalfWidth;
         }
 
+        /// <summary>Distance of the attack line from the net (3 m).</summary>
+        public const double AttackLine = 3.0;
+
+        /// <summary>
+        /// Radius-aware line check: a ball whose floor patch touches the line is in. The patch is the small flattened
+        /// area where the ball meets the floor (placeholder 0.03 m), so the ball counts as in up to the line plus the patch.
+        /// </summary>
+        public bool IsBallIn(Vec3d centre, double patchRadius = 0.03)
+        {
+            return System.Math.Abs(centre.X) <= HalfLength + patchRadius
+                && System.Math.Abs(centre.Z) <= HalfWidth + patchRadius;
+        }
+
         /// <summary>-1 for side A (X &lt; 0), +1 for side B.</summary>
         public int SideOf(Vec3d p) { return p.X < 0.0 ? -1 : 1; }
     }

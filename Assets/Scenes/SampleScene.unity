@@ -627,85 +627,6 @@ MonoBehaviour:
   animator: {fileID: 0}
   animationSmoothing: 12
   turnSpeed: 720
---- !u!1 &578389181
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 578389183}
-  - component: {fileID: 578389182}
-  m_Layer: 0
-  m_Name: RallyDemo
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &578389182
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 578389181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c55f0280d8b7af94c80b76f8c36436c7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.ChaseReturnDemo
-  ball: {fileID: 1482274579}
-  floor: {fileID: 1225638837}
-  players:
-  - {fileID: 1113013972}
-  - {fileID: 413985295}
-  - {fileID: 1701203076}
-  - {fileID: 999316662}
-  - {fileID: 1510999617}
-  - {fileID: 173997375}
-  - {fileID: 1687635970}
-  - {fileID: 709018022}
-  - {fileID: 1703158914}
-  - {fileID: 1940015234}
-  - {fileID: 746560576}
-  - {fileID: 44925267}
-  serveTarget: {fileID: 0}
-  teamOne: {fileID: 1456238495}
-  teamTwo: {fileID: 2097511258}
-  tintTeams: 1
-  teamOneColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
-  teamTwoColor: {r: 0.3, g: 0.5, b: 0.95, a: 1}
-  useServeModel: 1
-  serveKind: 2
-  serveFlightTime: 5
-  returnFlightTimeMin: 0.9
-  returnFlightTimeMax: 3.5
-  autoStart: 1
-  randomizeSeed: 1
-  seed: 12345
-  touchesPerSide: 3
-  attacksEnabled: 1
-  netStopsBall: 1
-  maxContacts: 200
-  womenNet: 1
-  chaseUntilItLands: 1
---- !u!4 &578389183
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 578389181}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -8.4159, y: 0, z: -1.46669}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &709018019
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -952,7 +873,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 758450916}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35236d5106cdb8f41a87bdeaa90994dc, type: 3}
   m_Name: 
@@ -963,6 +884,24 @@ MonoBehaviour:
   maxSpeed: 200
   lookSpeed: 2
   showHelp: 1
+--- !u!114 &758450929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 758450916}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad4b133c927edee4ebcfa0cdcd3a5e10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.PlayerFollowCamera
+  match: {fileID: 2016844310}
+  distance: 7
+  height: 5
+  lookAhead: 4
+  followSharpness: 6
+  sidewaysFollow: 0.8
 --- !u!1 &890286810
 GameObject:
   m_ObjectHideFlags: 0
@@ -1158,6 +1097,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: MainCamera
       objectReference: {fileID: 0}
+    - target: {fileID: 9018249871969862650, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1168,6 +1111,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       insertIndex: -1
       addedObject: {fileID: 758450923}
+    - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 758450929}
   m_SourcePrefab: {fileID: 100100000, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
 --- !u!1001 &1113013969
 PrefabInstance:
@@ -2033,6 +1979,71 @@ MonoBehaviour:
   animator: {fileID: 0}
   animationSmoothing: 12
   turnSpeed: 720
+--- !u!1 &2016844308
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2016844309}
+  - component: {fileID: 2016844310}
+  m_Layer: 0
+  m_Name: Match
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2016844309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2016844308}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.4159, y: 0, z: -1.46669}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2016844310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2016844308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbb368bbaf5af3744855afee3b36be14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.MatchController
+  ball: {fileID: 1482274579}
+  teamA:
+  - {fileID: 1113013972}
+  - {fileID: 413985295}
+  - {fileID: 1701203076}
+  - {fileID: 999316662}
+  - {fileID: 1510999617}
+  - {fileID: 173997375}
+  teamB:
+  - {fileID: 1687635970}
+  - {fileID: 1940015234}
+  - {fileID: 746560576}
+  - {fileID: 44925267}
+  - {fileID: 709018022}
+  - {fileID: 1703158914}
+  viewCamera: {fileID: 0}
+  seed: 12345
+  yourPlayer: 4
+  firstServer: 0
+  bestOf: 5
+  showDebug: 0
 --- !u!1 &2097511257
 GameObject:
   m_ObjectHideFlags: 0
@@ -2228,5 +2239,5 @@ SceneRoots:
   - {fileID: 7520203553919293127}
   - {fileID: 1456238495}
   - {fileID: 2097511258}
-  - {fileID: 578389183}
   - {fileID: 1085995336}
+  - {fileID: 2016844309}

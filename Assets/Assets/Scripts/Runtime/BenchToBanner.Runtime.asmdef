@@ -2,7 +2,11 @@
     "name": "BenchToBanner.Runtime",
     "rootNamespace": "BenchToBanner.Runtime",
     "references": [
-        "BenchToBanner.Physics"
+        "BenchToBanner.Physics",
+        "BenchToBanner.Match",
+        "BenchToBanner.AI",
+        "BenchToBanner.Sim",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
