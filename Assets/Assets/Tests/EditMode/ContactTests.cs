@@ -314,11 +314,36 @@ namespace BenchToBanner.Physics.Tests
         }
 
         [Test]
-        public void SkyBall_IsNotAControlledServe_YetAndNullBodyThrows()
+        public void SkyBall_NullBodyThrows()
         {
-            Assert.Throws<System.ArgumentException>(() => ContactResolver.Serve(Body(-1, -10.0), ServeKind.SkyBall, new Vec3d(5, 0, 0), Court, Cfg));
+            Assert.Throws<System.ArgumentNullException>(() => ContactResolver.Serve(null, ServeKind.SkyBall, new Vec3d(5, 0, 0), Court, Cfg));
             Assert.Throws<System.ArgumentNullException>(() => ContactResolver.Serve(null, ServeKind.Float, new Vec3d(5, 0, 0), Court, Cfg));
             Assert.Throws<System.ArgumentNullException>(() => ContactResolver.Touch(null, ContactAction.Receive, Vec3d.Zero, Vec3d.Zero, Court, Cfg));
+        }
+
+        [Test]
+        public void SkyBall_HitLow_PeaksHigh_ClearsTheNet_AndLandsInTheAimedCourt()
+        {
+            PlayerBody b = Body(-1, -10.0);
+            ContactResult r = ContactResolver.Serve(b, ServeKind.SkyBall, new Vec3d(5.0, 0, 1.0), Court, Cfg);
+            Assert.IsTrue(r.Success);
+            Assert.AreEqual(ContactSettings.Default.SkyBallContactY, r.Contact.Y, 1e-9);
+            TrajectoryResult t = TrajectorySimulator.Simulate(r.Contact, r.Solution.Velocity, Cfg);
+            Assert.Greater(t.ApexHeight - r.Contact.Y, 8.0);                 // lofted: the sky-ball band is an 8 m rise or more
+            Assert.IsTrue(t.CrossesNetLegally(Court, Cfg, 0.15));
+            Assert.IsTrue(Court.IsBallIn(t.LandingPosition));
+            Assert.Greater(t.LandingPosition.X, 0.0);
+            Assert.Less(PlayerAgent.Distance2D(t.LandingPosition, new Vec3d(5.0, 0, 1.0)), 0.5);
+            Assert.IsTrue(r.SendsOver);
+        }
+
+        [Test]
+        public void SkyBall_IsStandingOnly_AndFromBehindTheEndLine()
+        {
+            PlayerBody air = Airborne(-1, -10.0);
+            Assert.AreEqual(ContactFailure.NotPlayable, ContactResolver.Serve(air, ServeKind.SkyBall, new Vec3d(5, 0, 0), Court, Cfg).Failure);
+            PlayerBody inside = Body(-1, -6.0);
+            Assert.AreEqual(ContactFailure.FootFault, ContactResolver.Serve(inside, ServeKind.SkyBall, new Vec3d(5, 0, 0), Court, Cfg).Failure);
         }
 
         // ---------------------------------------------------------------- the body's takeoff spot

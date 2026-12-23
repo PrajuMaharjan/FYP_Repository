@@ -332,11 +332,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04d14d72d70f99a4d909fb5c72f5009b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.PlayerRunner
-  maxSpeed: 2
+  maxSpeed: 5
   reactionTime: 0.3
-  reachRadius: 0.6
+  reachRadius: 1
   standingReach: 2.45
-  jumpHeight: 0.75
+  jumpHeight: 4
   footOffset: 0
   animator: {fileID: 0}
   animationSmoothing: 12
@@ -897,11 +897,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.PlayerFollowCamera
   match: {fileID: 2016844310}
-  distance: 7
-  height: 5
-  lookAhead: 4
-  followSharpness: 6
+  distance: 10
+  height: 7
+  lookAhead: 6
+  followSharpness: 8
   sidewaysFollow: 0.8
+--- !u!1 &831411983
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 831411984}
+  - component: {fileID: 831411985}
+  m_Layer: 0
+  m_Name: Landing Marker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &831411984
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831411983}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.4159, y: -0, z: -1.46669}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &831411985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831411983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f27c244760415740abada840a3f29f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.LandingMarker
+  match: {fileID: 2016844310}
+  outerRadius: 0.5
+  ringWidth: 0.1
+  inColour: {r: 0.2, g: 1, b: 0.3, a: 0.9}
+  outColour: {r: 1, g: 0.25, b: 0.2, a: 0.9}
+  lift: 0.02
+  onlyWhenLive: 1
 --- !u!1 &890286810
 GameObject:
   m_ObjectHideFlags: 0
@@ -1036,11 +1087,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04d14d72d70f99a4d909fb5c72f5009b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BenchToBanner.Runtime::BenchToBanner.Runtime.PlayerRunner
-  maxSpeed: 2
+  maxSpeed: 6
   reactionTime: 0.3
-  reachRadius: 0.6
+  reachRadius: 1
   standingReach: 2.45
-  jumpHeight: 0.75
+  jumpHeight: 3
   footOffset: 0
   animator: {fileID: 0}
   animationSmoothing: 12
@@ -2039,9 +2090,10 @@ MonoBehaviour:
   - {fileID: 709018022}
   - {fileID: 1703158914}
   viewCamera: {fileID: 0}
+  floor: {fileID: 0}
   seed: 12345
   yourPlayer: 4
-  firstServer: 0
+  firstServer: 6
   bestOf: 5
   showDebug: 0
 --- !u!1 &2097511257
@@ -2241,3 +2293,4 @@ SceneRoots:
   - {fileID: 2097511258}
   - {fileID: 1085995336}
   - {fileID: 2016844309}
+  - {fileID: 831411984}

@@ -36,6 +36,8 @@ namespace BenchToBanner.Physics
         public double SpikeMinAimFromNet = 1.0;
         /// <summary>Contact height of a standing float serve. A jump serve is hit at the hand's height, which must be inside the jump-serve band.</summary>
         public double FloatServeContactY = 2.3;
+        /// <summary>Sky ball (underhand): contact height, the flight time tried first (s), and the other flight times tried if that one is not legal.</summary>
+        public double SkyBallContactY = 1.1, SkyBallFlight = 3.2;
 
         public static ContactSettings Default { get { return new ContactSettings(); } }
     }
@@ -119,7 +121,6 @@ namespace BenchToBanner.Physics
                                           ContactSettings s = null)
         {
             if (body == null) throw new ArgumentNullException("body");
-            if (kind == ServeKind.SkyBall) throw new ArgumentException("the sky ball is not a controlled serve yet", "kind");
             if (s == null) s = ContactSettings.Default;
             ServeRules rules = ServeRules.For(kind);
 
@@ -133,12 +134,39 @@ namespace BenchToBanner.Physics
                 return r;
             }
 
+            if (kind == ServeKind.SkyBall) return SkyBallServe(body, aim, rules, court, cfg, s);
+
             double y = kind == ServeKind.Jump ? body.HandHeight : s.FloatServeContactY;
             if (y < rules.MinContactHeight || y > rules.MaxContactHeight) { r.Failure = ContactFailure.NotPlayable; return r; }   // too early or late in the jump
             Vec3d contact = new Vec3d(body.Position.X, y, body.Position.Z);
             r.Contact = contact;
             Vec3d target = ClampAim(aim, -body.Side, rules.MinTargetDistanceFromNet, court, cfg, s);
             return Fast(body, contact, target, rules.MinSpeed, rules.MaxSpeed, rules.NetClearance, court, cfg, s);
+        }
+
+        // Underhand sky ball: hit low and lofted very high, aimed by flight time so it drops almost straight down. Standing only.
+        private static ContactResult SkyBallServe(PlayerBody body, Vec3d aim, ServeRules rules, CourtSpec court, BallPhysicsConfig cfg, ContactSettings s)
+        {
+            ContactResult r = new ContactResult();
+            double y = s.SkyBallContactY;
+            if (y < rules.MinContactHeight || y > rules.MaxContactHeight) { r.Failure = ContactFailure.NotPlayable; return r; }
+            Vec3d contact = new Vec3d(body.Position.X, y, body.Position.Z);
+            r.Contact = contact;
+            Vec3d target = ClampAim(aim, -body.Side, rules.MinTargetDistanceFromNet, court, cfg, s);
+            r.Aim = target;
+            double[] tries = { 1.0, 0.9, 1.1, 0.8, 1.2 };
+            for (int i = 0; i < tries.Length; i++)
+            {
+                LaunchSolution sol = LaunchSolver.SolveByFlightTime(contact, target, s.SkyBallFlight * tries[i], cfg);
+                if (!sol.Converged || sol.Speed < rules.MinSpeed * 0.5 || sol.Speed > rules.MaxSpeed) continue;
+                TrajectoryResult raw = TrajectorySimulator.Simulate(contact, sol.Velocity, cfg);
+                if (!raw.Landed || !raw.CrossesNetLegally(court, cfg, rules.NetClearance)) continue;
+                return Finish(body, r, contact, target, sol, court, cfg, rules.NetClearance);
+            }
+            // nothing legal: play the first solved flight and let the net tell the truth
+            LaunchSolution last = LaunchSolver.SolveByFlightTime(contact, target, s.SkyBallFlight, cfg);
+            if (!last.Converged) { r.Failure = ContactFailure.NoSolution; return r; }
+            return Finish(body, r, contact, target, last, court, cfg, rules.NetClearance);
         }
 
         // The aim point: on the floor, kept near the court. If side is not 0 it is forced onto that side, at least minFromNet from the net.

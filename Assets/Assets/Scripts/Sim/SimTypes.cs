@@ -12,9 +12,29 @@ namespace BenchToBanner.Sim
     {
         public double MoveX, MoveZ;
         public bool Jump, Dive, Contact;
+        /// <summary>With Contact on a serve: hit a sky ball (underhand, very high) instead of a float serve.</summary>
+        public bool SkyBall;
         public double AimX, AimZ;
+        /// <summary>
+        /// Aim by direction instead of by floor point: ZoneX is left (-1) / right (+1) as the player sees it, ZoneY is front (-1) / back (+1).
+        /// When UseZone is true the sim works out the target from the zone and the kind of contact, and AimX/AimZ are ignored.
+        /// </summary>
+        public bool UseZone;
+        public int ZoneX, ZoneY;
 
         public static readonly HumanInput None = new HumanInput();
+    }
+
+    /// <summary>What the player physically pressed this tick, before the game decides what it means. Move is in world axes.</summary>
+    public struct RawControls
+    {
+        public double MoveX, MoveZ;
+        public double AimX, AimZ;
+        public bool UseZone;
+        public int ZoneX, ZoneY;
+        public bool Dive;
+        public bool SpacePressed, SpaceHeld, SpaceReleased;
+        public bool Click;
     }
 
     public enum SimPhase

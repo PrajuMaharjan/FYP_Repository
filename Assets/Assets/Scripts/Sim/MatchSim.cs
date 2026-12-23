@@ -80,6 +80,12 @@ namespace BenchToBanner.Sim
         public int ServingTeam { get { return Match.ServingTeam; } }
         public int HumanSide { get { return Config.HumanPlayer < 0 ? 0 : _bodies[Config.HumanPlayer].Side; } }
         public bool BallDead { get { return _ballDead; } }
+        /// <summary>It is the serve phase and the human is the server.</summary>
+        public bool HumanIsServing { get { return Config.HumanPlayer >= 0 && Phase == SimPhase.Ready && Match.ServerId == Config.HumanPlayer; } }
+        /// <summary>The number (1 to 3) of the human team's next touch; 1 if the other team has the ball.</summary>
+        public int HumanNextTouch { get { return Config.HumanPlayer < 0 ? 1 : NextTouchNumber(HumanSide); } }
+        /// <summary>The ball is on the human's side of the net.</summary>
+        public bool HumanBallOnOwnSide { get { return Config.HumanPlayer >= 0 && HumanSide * _ball.Position.X > 0.0; } }
         public IList<HumanInput> InputLog { get { return _inputLog; } }
 
         /// <summary>Put the ball somewhere with a velocity (for tests and debug tools; the match carries on from there as usual).</summary>
@@ -212,7 +218,7 @@ namespace BenchToBanner.Sim
                 else if (input.Contact && seconds >= 1.0)
                 {
                     PlayerBody b = _bodies[server];
-                    TryServe(server, b.IsAirborne ? ServeKind.Jump : ServeKind.Float, new Vec3d(input.AimX, 0.0, input.AimZ));
+                    TryServe(server, b.IsAirborne ? ServeKind.Jump : (input.SkyBall ? ServeKind.SkyBall : ServeKind.Float), ServeAim(input, b));
                 }
             }
             else if (seconds >= Config.ReadySeconds + _serveJitter && (AllSettled() || seconds >= Config.ReadySeconds + 6.0))
@@ -394,7 +400,7 @@ namespace BenchToBanner.Sim
             {
                 PlayerBody b = _bodies[Config.HumanPlayer];
                 ContactAction? a = AutoAction(b, _ball.Position, NextTouchNumber(b.Side));
-                if (a.HasValue && DoContact(Config.HumanPlayer, a.Value, new Vec3d(input.AimX, 0.0, input.AimZ))) return;
+                if (a.HasValue && DoContact(Config.HumanPlayer, a.Value, HumanAimFor(input, a.Value, b))) return;
             }
             for (int i = 0; i < _allIds.Count; i++)
             {

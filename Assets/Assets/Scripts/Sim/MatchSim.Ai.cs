@@ -121,6 +121,46 @@ namespace BenchToBanner.Sim
             return true;
         }
 
+        // ------------------------------------------------------------------ the human's aim
+
+        // A serve goes to the zone the human is holding (the middle of the court if no direction is held).
+        private Vec3d ServeAim(HumanInput input, PlayerBody b)
+        {
+            if (!input.UseZone) return new Vec3d(input.AimX, 0.0, input.AimZ);
+            return AimZones.Opponent(b.Side, input.ZoneX, input.ZoneY);
+        }
+
+        // Aim for one of the human's contacts. With a free-point aim it is just that point. With a zone:
+        // an attack or a third touch goes to the zone on the other court; a first touch goes to the setter; a second touch goes to the hitter
+        // on the held side (the AI's own choice of hitter if no direction is held).
+        private Vec3d HumanAimFor(HumanInput input, ContactAction action, PlayerBody b)
+        {
+            if (!input.UseZone) return new Vec3d(input.AimX, 0.0, input.AimZ);
+            int side = b.Side;
+            int touchNo = NextTouchNumber(side);
+            if (action == ContactAction.Spike || touchNo >= 3) return AimZones.Opponent(side, input.ZoneX, input.ZoneY);
+            if (touchNo == 1) return Formation.SetterSpot(side);
+
+            int team = _teamOf[Config.HumanPlayer];
+            if (input.ZoneX != 0 || input.ZoneY != 0) ChooseHitterByHand(team, side, input.ZoneX);
+            return _hitter[team] < 0 ? AimZones.SetTarget(side, input.ZoneX) : _setAim[team];
+        }
+
+        // The human asked for the left, middle or right hitter: that front-row player (if there is one who can take it) becomes the hitter.
+        private void ChooseHitterByHand(int team, int side, int hand)
+        {
+            int position = AimZones.HitterPosition(hand);
+            for (int i = 0; i < 6; i++)
+            {
+                int id = _ids[team][i];
+                if (Match.Teams[team].PositionOf(id) != position) continue;
+                if (id == Config.HumanPlayer || !Match.Teams[team].IsFrontRow(id)) return;   // (whoever touched first may legally hit the third ball)
+                _hitter[team] = id;
+                SetApproach(team, side, id);
+                return;
+            }
+        }
+
         // Try a few random targets and keep the first the ball can reach legally over the net (a close hit needs a deep target).
         private Vec3d LegalAttackAim(PlayerBody body, ContactAction action, int side)
         {

@@ -17,8 +17,10 @@ namespace BenchToBanner.Runtime
     ///
     /// Setup (see SPRINT2_SETUP.md): put this on an empty GameObject, assign the ball, the 12 characters (each with a
     /// PlayerRunner) and the camera. Team A = ids 1..6 (you are one of them), Team B = ids 11..16.
-    /// Controls (new Input System or old Input Manager, whichever the project uses): WASD/arrows move, Space jump, Left Shift dive, Left mouse button (or E) play the ball.
-    /// Aim with the mouse: the ball goes to the floor point under the cursor.
+    /// Controls (new Input System or old Input Manager, whichever the project uses): WASD moves, Left Shift dives, Space is the action button (see
+    /// HumanControls: play the ball, jump, attack). The ARROW KEYS aim (see AimZones): up = back of the court, down = front,
+    /// left/right as you see them, none = the middle. Serve: Enter (or click) = float, hold Space and release = sky ball.
+    /// Tick Aim With Mouse for the old scheme: the ball goes to the floor point under the cursor.
     /// "Up" always means towards the net, whichever side you are on.
     /// </summary>
     public sealed class MatchController : MonoBehaviour
@@ -42,17 +44,28 @@ namespace BenchToBanner.Runtime
         [SerializeField] private int bestOf = 5;
         [SerializeField] private bool showDebug = false;
 
+        [Header("Aiming")]
+        [Tooltip("Off (default): aim with the arrow keys (up = back of the court, down = front, left/right as you see them) and move with WASD only. " +
+                 "On: the old scheme, aim with the mouse and move with WASD or the arrows.")]
+        [SerializeField] private bool aimWithMouse = false;
+
         private MatchSim _sim;
         private FixedStepClock _clock;
         private readonly Dictionary<int, PlayerRunner> _runner = new Dictionary<int, PlayerRunner>();
         private string _lastEvent = "";
-        private bool _contactQueued, _jumpQueued, _diveQueued;   // presses seen between two simulation steps
+        private bool _spacePressed, _spaceReleased, _clickQueued, _diveQueued;   // presses seen between two simulation steps
+        private readonly HumanControls _controls = new HumanControls();
+        private bool _spaceHeld;
+        private int _zoneX, _zoneY;   // the arrow keys held right now: x = left -1 / right +1, y = down (front) -1 / up (back) +1
         private Vec3d _aim = Vec3d.Zero;
 
         private float _floorY;      // world height of the floor surface; simulation Y = world Y - _floorY
         private float _ballLift;    // raises an oversized ball so its bottom rests on the floor
 
         public MatchSim Sim { get { return _sim; } }
+        /// <summary>The aim direction held right now (left -1, right +1 / front -1, back +1). Both 0 = the middle.</summary>
+        public int AimZoneX { get { return _zoneX; } }
+        public int AimZoneY { get { return _zoneY; } }
         /// <summary>World height of the floor surface (the sim's Y = 0).</summary>
         public float FloorY { get { return _floorY; } }
 
@@ -105,13 +118,13 @@ namespace BenchToBanner.Runtime
             if (_sim == null) return;
 
             ReadPressedKeys();
-            ReadAim();
+            if (aimWithMouse) ReadAim();
 
             int steps = _clock.Advance(Time.deltaTime);
             for (int i = 0; i < steps; i++)
             {
-                _sim.Step(BuildInput());
-                _contactQueued = _jumpQueued = _diveQueued = false;   // a press counts for one step only
+                _sim.Step(BuildInput((float)_clock.StepSeconds));
+                _spacePressed = _spaceReleased = _clickQueued = _diveQueued = false;   // a press counts for one step only
                 DrainEvents();
             }
             Render();
@@ -126,17 +139,25 @@ namespace BenchToBanner.Runtime
             Mouse mouse = Mouse.current;
             if (kb != null)
             {
-                if (kb.spaceKey.wasPressedThisFrame) _jumpQueued = true;
+                if (kb.spaceKey.wasPressedThisFrame) _spacePressed = true;
+                if (kb.spaceKey.wasReleasedThisFrame) _spaceReleased = true;
+                _spaceHeld = kb.spaceKey.isPressed;
                 if (kb.leftShiftKey.wasPressedThisFrame) _diveQueued = true;
-                if (kb.eKey.wasPressedThisFrame) _contactQueued = true;
+                if (kb.enterKey.wasPressedThisFrame) _clickQueued = true;           // float serve without the mouse
                 if (kb.f1Key.wasPressedThisFrame) showDebug = !showDebug;
+                _zoneX = (kb.rightArrowKey.isPressed ? 1 : 0) - (kb.leftArrowKey.isPressed ? 1 : 0);
+                _zoneY = (kb.upArrowKey.isPressed ? 1 : 0) - (kb.downArrowKey.isPressed ? 1 : 0);
             }
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame) _contactQueued = true;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame) _clickQueued = true;
 #elif ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.Space)) _jumpQueued = true;
+            if (Input.GetKeyDown(KeyCode.Space)) _spacePressed = true;
+            if (Input.GetKeyUp(KeyCode.Space)) _spaceReleased = true;
+            _spaceHeld = Input.GetKey(KeyCode.Space);
             if (Input.GetKeyDown(KeyCode.LeftShift)) _diveQueued = true;
-            if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E)) _contactQueued = true;
+            if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Return)) _clickQueued = true;
             if (Input.GetKeyDown(KeyCode.F1)) showDebug = !showDebug;
+            _zoneX = (Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+            _zoneY = (Input.GetKey(KeyCode.UpArrow) ? 1 : 0) - (Input.GetKey(KeyCode.DownArrow) ? 1 : 0);
 #endif
         }
 
@@ -163,36 +184,43 @@ namespace BenchToBanner.Runtime
 #endif
         }
 
-        private HumanInput BuildInput()
+        private HumanInput BuildInput(float dt)
         {
-            HumanInput h = new HumanInput();
-            if (_sim.HumanPlayer < 0) return h;
+            RawControls raw = new RawControls();
+            if (_sim.HumanPlayer < 0) return new HumanInput();
 #if ENABLE_INPUT_SYSTEM || ENABLE_LEGACY_INPUT_MANAGER
 #if ENABLE_INPUT_SYSTEM
             float right = 0f, up = 0f;
             Keyboard k = Keyboard.current;
             if (k != null)
             {
-                right = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
-                up = (k.wKey.isPressed || k.upArrowKey.isPressed ? 1f : 0f) - (k.sKey.isPressed || k.downArrowKey.isPressed ? 1f : 0f);
+                bool arrows = aimWithMouse;   // the arrows aim in the default scheme, so they must not also move you
+                right = (k.dKey.isPressed || (arrows && k.rightArrowKey.isPressed) ? 1f : 0f) - (k.aKey.isPressed || (arrows && k.leftArrowKey.isPressed) ? 1f : 0f);
+                up = (k.wKey.isPressed || (arrows && k.upArrowKey.isPressed) ? 1f : 0f) - (k.sKey.isPressed || (arrows && k.downArrowKey.isPressed) ? 1f : 0f);
             }
 #else
-            float right = Input.GetAxisRaw("Horizontal");   // stick/keys: right
-            float up = Input.GetAxisRaw("Vertical");        // stick/keys: towards the net
+            bool arrows = aimWithMouse;
+            float right = (Input.GetKey(KeyCode.D) || (arrows && Input.GetKey(KeyCode.RightArrow)) ? 1f : 0f) - (Input.GetKey(KeyCode.A) || (arrows && Input.GetKey(KeyCode.LeftArrow)) ? 1f : 0f);
+            float up = (Input.GetKey(KeyCode.W) || (arrows && Input.GetKey(KeyCode.UpArrow)) ? 1f : 0f) - (Input.GetKey(KeyCode.S) || (arrows && Input.GetKey(KeyCode.DownArrow)) ? 1f : 0f);
 #endif
             int side = _sim.HumanSide;
             // Net is at X = 0, so "towards the net" is -side in X. Rightness is side * z (the world is left-handed).
-            h.MoveX = -side * up;
-            h.MoveZ = side * right;
-            double len = System.Math.Sqrt(h.MoveX * h.MoveX + h.MoveZ * h.MoveZ);
-            if (len > 1.0) { h.MoveX /= len; h.MoveZ /= len; }
+            raw.MoveX = -side * up;
+            raw.MoveZ = side * right;
+            double len = System.Math.Sqrt(raw.MoveX * raw.MoveX + raw.MoveZ * raw.MoveZ);
+            if (len > 1.0) { raw.MoveX /= len; raw.MoveZ /= len; }
 #endif
-            h.Jump = _jumpQueued;
-            h.Dive = _diveQueued;
-            h.Contact = _contactQueued;
-            h.AimX = _aim.X;
-            h.AimZ = _aim.Z;
-            return h;
+            raw.SpacePressed = _spacePressed;
+            raw.SpaceReleased = _spaceReleased;
+            raw.SpaceHeld = _spaceHeld;
+            raw.Click = _clickQueued;
+            raw.Dive = _diveQueued;
+            raw.AimX = _aim.X;
+            raw.AimZ = _aim.Z;
+            raw.UseZone = !aimWithMouse;
+            raw.ZoneX = _zoneX;
+            raw.ZoneY = _zoneY;
+            return _controls.Map(_sim, raw, dt);
         }
 
         // ------------------------------------------------------------------ output
@@ -248,7 +276,7 @@ namespace BenchToBanner.Runtime
                 Banner((sc.MatchWinner == 0 ? "Team A" : "Team B") + " wins the match " + sc.Sets(0) + " - " + sc.Sets(1), big);
             else if (_sim.Phase == SimPhase.Ready && _sim.HumanPlayer >= 0 && _sim.Match.SideOfTeam(_sim.ServingTeam) == _sim.HumanSide
                      && _sim.TeamOf(_sim.HumanPlayer) == _sim.ServingTeam)
-                Banner("Press the contact button to serve (jump first for a jump serve)", small);
+                Banner("Your serve: arrows aim. Enter or click = float, hold Space and release = sky ball, tap Space then Enter in the air = jump serve", small);
 
             if (showDebug)
                 GUI.Label(new Rect(10, 140, 600, 24), "tick " + _sim.Tick + "  phase " + _sim.Phase + "  hash " + _sim.StateHash(), small);
